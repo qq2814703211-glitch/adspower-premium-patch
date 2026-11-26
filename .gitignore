@@ -4,7 +4,8 @@
 # ---- 体积 / 官方包 / 构建产物（可由官方 zip + 本仓补丁重建）----
 node_modules/
 pkg/
-/dist/
+/dist/*
+!/dist/安装说明.md
 app_extracted/
 app_full/node_modules/
 app_full/dist/static/browser/
