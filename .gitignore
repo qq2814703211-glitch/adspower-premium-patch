@@ -1,0 +1,58 @@
+# AdsPower Premium 8.9.23 补丁工程 —— 入库白名单式忽略规则
+# 原则：只提交「自己写的补丁/脚本/文档」；官方包、构建产物、抓包数据、凭据一律不入库。
+
+# ---- 体积 / 官方包 / 构建产物（可由官方 zip + 本仓补丁重建）----
+node_modules/
+pkg/
+/dist/
+app_extracted/
+app_full/node_modules/
+app_full/dist/static/browser/
+app_full/dist/static/lib/
+app.asar
+app.asar.unpacked/
+spa/
+testprofile/
+*.zip
+AdsPower-Premium-8.9.23*.zip
+
+# ---- 日志 / 截图 / 临时产物 ----
+*.log
+run*.log
+*.png
+*.jpg
+*.jpeg
+.DS_Store
+
+# ---- 敏感数据（严禁入库）----
+# 档案库：含全部环境与代理凭据（proxy_user/proxy_password）
+premium-store.json
+premium-store.json.bak*
+# 本地自动化 API token
+premium-api.json
+.ads_token
+.ws_*
+# 抓包得到的云端响应：含真实出口 IPv6 / 登录态 blob / company 配置
+fixtures.json
+# 测试结果快照（运行时数据，非源码）
+localapi-log.json
+localapi-routes.json
+localapi-start.json
+localapi-start2.json
+mcp-results.json
+mcp-schema*.json
+fw-results.json
+qa-report*.json
+selenium-results.json
+
+# ---- 原生模块（按平台重装）----
+*.node
+
+# ---- 历史备份（版本历史交给 git 提交本身）----
+app_full/dist/premium-backend.js.bak.*
+*.bak
+*.bak-*
+
+# ---- 第三方 / 混淆原始 bundle（参考材料，非本工程产物）----
+_*.js
+main.obf.js

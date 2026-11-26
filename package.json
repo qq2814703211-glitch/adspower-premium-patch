@@ -1,0 +1,17 @@
+{
+  "name": "adspower-re-20261107",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.obf.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "local-api-mcp-typescript": "^2.1.2",
+    "playwright-core": "^1.65.1",
+    "puppeteer-core": "^25.18.1",
+    "synchrony": "^0.10.2"
+  }
+}

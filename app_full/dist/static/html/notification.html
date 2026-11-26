@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification</title>
+    <style>
+        /* 样式化通知窗口外观 */
+        body {
+            margin: 0;
+            font-family: Helvetica Neue,Roboto,PingFang SC,Source Han Sans,Microsoft YaHei,sans-serif;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        #message {
+            width: 300px;
+            padding: 10px 15px;
+            max-height: 100px;
+            font-size: 14px;
+            border-radius: 12px;
+            color: #333;
+            background-color: #fff;
+            box-shadow: 0 0 5px #ccc;
+            opacity: 0;
+            user-select: none;
+        }
+
+        #message.dark {
+            color: #fff;
+            background-color: #333;
+            box-shadow: 0 0 5px #999
+        }
+        .head{
+            margin-bottom: 5px;
+            line-height: 30px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+        .head svg {
+            vertical-align: middle;
+        }
+        .head>.icon,.head>.title{
+            display: block;
+        }
+        .head>.icon{
+            line-height: 0;
+            margin-right: 5px;
+        }
+        .head>.title{
+            flex: 1;
+            width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .head>.close {
+            cursor: pointer;
+            cursor: pointer;
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            text-align: center;
+            border-radius: 50%;
+            margin-left: 5px;
+            color: #CBCCD1
+        }
+        .head>.close:hover{
+            background: rgb(230 230 230 / 50%);
+        }
+        .dark .head .close:hover {
+            background: rgb(102 102 102 / 50%);
+        }
+        .cont{
+            font-size: 12px;
+            line-height: 20px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            max-height: 40px;
+        }
+        
+        .show #message {
+            animation: slideInRight 0.3s ease;
+            animation-fill-mode: forwards;
+        }
+        .show-left #message {
+            animation: slideInLeft 0.3s ease;
+            animation-fill-mode: forwards;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+                opacity: .95;
+            }
+        }
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-100%);
+            }
+            to {
+                transform: translateX(0);
+                opacity: .95;
+            }
+        }
+
+        /* 消失动画 */
+        .hide #message {
+            animation: slideOutRight 0.5s ease;
+            animation-fill-mode: forwards;
+        }
+        .hide-left #message {
+            animation: slideOutLeft 0.5s ease;
+            animation-fill-mode: forwards;
+        }
+
+        @keyframes slideOutRight {
+            from {
+                transform: translateX(0);
+                opacity: .95;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+        @keyframes slideOutLeft {
+            from {
+                transform: translateX(0);
+                opacity: .95;
+            }
+            to {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="message">
+        <div class="head"></div>
+        <div class="cont"></div>
+    </div>
+    <script>
+        const closeIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18.2929 4.29289C18.6834 3.90237 19.3166 3.90237 19.7071 4.29289C20.0976 4.68342 20.0976 5.31658 19.7071 5.70711L13.4142 12L19.7071 18.2929C20.0976 18.6834 20.0976 19.3166 19.7071 19.7071C19.3166 20.0976 18.6834 20.0976 18.2929 19.7071L12 13.4142L5.70711 19.7071C5.31658 20.0976 4.68342 20.0976 4.29289 19.7071C3.90237 19.3166 3.90237 18.6834 4.29289 18.2929L10.5858 12L4.29289 5.70711C3.90237 5.31658 3.90237 4.68342 4.29289 4.29289C4.68342 3.90237 5.31658 3.90237 5.70711 4.29289L12 10.5858L18.2929 4.29289Z" fill="currentColor"/></svg>`;
+        const infoIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M22.5 12C22.5 17.799 17.799 22.5 12 22.5C6.20101 22.5 1.5 17.799 1.5 12C1.5 6.20101 6.20101 1.5 12 1.5C17.799 1.5 22.5 6.20101 22.5 12Z" fill="#1E4DFF"/>
+<path d="M12 9C12.8284 9 13.5 8.32843 13.5 7.5C13.5 6.67157 12.8284 6 12 6C11.1716 6 10.5 6.67157 10.5 7.5C10.5 8.32843 11.1716 9 12 9Z" fill="white"/>
+<path d="M10.5 16.5C10.5 17.3284 11.1716 18 12 18C12.8284 18 13.5 17.3284 13.5 16.5V12C13.5 11.1716 12.8284 10.5 12 10.5C11.1716 10.5 10.5 11.1716 10.5 12V16.5Z" fill="white"/>
+</svg>`;
+        const successIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12Z" fill="#A0D911"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 12C1.5 6.20101 6.20101 1.5 12 1.5C17.799 1.5 22.5 6.20101 22.5 12C22.5 17.799 17.799 22.5 12 22.5C6.20101 22.5 1.5 17.799 1.5 12ZM12 4.5C7.85786 4.5 4.5 7.85786 4.5 12C4.5 16.1421 7.85786 19.5 12 19.5C16.1421 19.5 19.5 16.1421 19.5 12C19.5 7.85786 16.1421 4.5 12 4.5Z" fill="#A0D911"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M6.07531 10.9393C6.6611 10.3536 7.61084 10.3536 8.19663 10.9393L10.7573 13.5L16.3179 7.93934C16.9037 7.35355 17.8535 7.35355 18.4393 7.93934C19.0251 8.52513 19.0251 9.47487 18.4393 10.0607L11.8179 16.682C11.5366 16.9633 11.1551 17.1213 10.7573 17.1213C10.3595 17.1213 9.97793 16.9633 9.69663 16.682L6.07531 13.0607C5.48952 12.4749 5.48952 11.5251 6.07531 10.9393Z" fill="white"/>
+</svg>`;
+        const alarmIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M22.5 12C22.5 17.799 17.799 22.5 12 22.5C6.20101 22.5 1.5 17.799 1.5 12C1.5 6.20101 6.20101 1.5 12 1.5C17.799 1.5 22.5 6.20101 22.5 12Z" fill="#FAAD14"/>
+<path d="M10.5 12C10.5 12.8284 11.1716 13.5 12 13.5C12.8284 13.5 13.5 12.8284 13.5 12V7.5C13.5 6.67157 12.8284 6 12 6C11.1716 6 10.5 6.67157 10.5 7.5V12Z" fill="white"/>
+<path d="M12 18C12.8284 18 13.5 17.3284 13.5 16.5C13.5 15.6716 12.8284 15 12 15C11.1716 15 10.5 15.6716 10.5 16.5C10.5 17.3284 11.1716 18 12 18Z" fill="white"/>
+</svg>`;
+        const errorIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path opacity="0.4" fill-rule="evenodd" clip-rule="evenodd" d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4ZM2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12Z" fill="red"/><path d="M7.75731 14.8284C7.36679 15.219 7.36679 15.8521 7.75731 16.2427C8.14783 16.6332 8.781 16.6332 9.17152 16.2427L11.9999 13.4142L14.8284 16.2427C15.2189 16.6332 15.8521 16.6332 16.2426 16.2427C16.6331 15.8522 16.6331 15.219 16.2426 14.8285L13.4142 12L16.2426 9.17158C16.6331 8.78106 16.6331 8.1479 16.2426 7.75737C15.8521 7.36685 15.2189 7.36685 14.8284 7.75737L11.9999 10.5858L9.17153 7.7574C8.78101 7.36688 8.14784 7.36688 7.75732 7.7574C7.3668 8.14793 7.36679 8.78109 7.75732 9.17162L10.5857 12L7.75731 14.8284Z" fill="red"/></svg>`;
+        const msg = document.querySelector('#message');
+        const head = msg.querySelector('.head');
+        const cont = msg.querySelector('.cont');
+        const searchStr = window.location.search.substring(1);
+        const searchArr = searchStr.split('&');
+        const obj = {};
+        for(const item of searchArr) {
+            const itemArr = item.split('=');
+            if (itemArr.length > 1) obj[itemArr[0]] = decodeURIComponent(itemArr[1]);
+        }
+        if (obj.theme === 'dark') msg.className = 'dark';
+        let icon = infoIcon;
+        if (obj.type === 'success') icon = successIcon;
+        if (obj.type === 'error') icon = errorIcon;
+        const iconHtml = `<i class="icon">${icon}</i>`;
+        const closeHtml = `<div class="close">${closeIcon}</div>`;
+        head.innerHTML = `${obj.icon !== '0'? iconHtml:''}<div class="title">${obj.title || 'Tips'}</div>${obj.close !== '0'? closeHtml:''}`;
+        cont.innerHTML = obj.message;
+        if (obj.close !== '0') {
+            head.querySelector('.close').addEventListener('click', function() {
+                window.xrkClientAPI.event.send('send-msg', 'hide');
+            })
+        }
+    </script>
+</body>
+</html>

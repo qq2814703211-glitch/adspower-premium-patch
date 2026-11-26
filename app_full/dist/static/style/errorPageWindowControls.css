@@ -1,0 +1,69 @@
+/* tips.html 保持原有浅色页面；SVG 路径及 40×40 热区与前端 WindowControls 一致。 */
+.error-window-controls {
+    position: fixed;
+    top: 14px;
+    right: 12px;
+    z-index: 2147483647;
+    display: flex;
+    height: 40px;
+    user-select: none;
+    -webkit-app-region: no-drag;
+}
+
+.error-window-controls[hidden],
+.error-window-control-status[hidden] {
+    display: none;
+}
+
+.error-window-controls button {
+    display: flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #CBCCD1;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+}
+
+.error-window-controls button:hover,
+.error-window-controls button:active,
+.error-window-controls button[aria-expanded='true'] {
+    background: #F3F3F3;
+}
+
+.error-window-controls button[data-window-action='close']:hover,
+.error-window-controls button[data-window-action='close']:active {
+    background: #FF4D4F;
+    color: #fff;
+}
+
+.error-window-controls button:focus-visible {
+    outline: 2px solid #1E4DFF;
+    outline-offset: -2px;
+}
+
+.error-window-controls svg {
+    display: block;
+    pointer-events: none;
+    -webkit-app-region: no-drag;
+}
+
+.error-window-control-status {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    z-index: 2147483647;
+    padding: 8px 12px;
+    border: 1px solid #FF4D4F;
+    background: #fff;
+    color: #1F2542;
+    -webkit-app-region: no-drag;
+}

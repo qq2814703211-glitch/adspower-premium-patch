@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AdsPower Browser</title>
+    <link rel="stylesheet" href="../style/errorPageWindowControls.css">
+    <style>
+        html,body{margin:0;padding:0;font-size: 14px;color:#1F2542;user-select: none;}
+        .container{display: flex;align-items: center;flex-direction: column;justify-content: center;height:80vh;}
+        .wrap{padding:15px;}
+        .img{text-align: center;height: 290px;background: url('../icons/network.png') no-repeat center;}
+        .tips{color:#1E4DFF;font-size: 16px;font-weight: 500;text-align: center;margin-bottom: 20px;}
+        .box{background:#F4F6FF;border-radius: 8px;padding: 15px 60px;}
+        .box p{margin: 0;line-height: 20px;}
+        .box p+p{margin-top: 5px;}
+        .select{padding: 20px; text-align: center;}
+        .select label{cursor: pointer;display:inline-block;min-width: 120px;}
+        .select label i{display: inline-block;content: '';border: 2px solid #1E4DFF;width:12px;height: 12px;border-radius: 50%;vertical-align: middle;position: relative;margin-right:5px;}
+        .select label + label{margin-left: 20px;}
+        .select label span{vertical-align: middle;}
+        .select label span+span{margin-left: 5px;display: inline-block;padding:0 5px;}
+        .select label span.green{background-color: #F0F9EB;color:#A0D911}
+        .select label span.orange{background-color: #FDF6EC;color:#FAAD14}
+        .select label span.red{background-color: #FDEEEC;color:#FF4D4F}
+        .select label input+i::before{display: inline-block;width: 0px;height: 0px;background-color: #1E4DFF;content: '';border-radius: 50%;vertical-align: middle;position: absolute;top: 50%;left: 50%;transform: translate(-50%, -50%);opacity: 1;transition: all .1s;}
+        .select label input:checked+i::before{background-color: #1E4DFF;width: 8px;height: 8px;}
+        .button{text-align: center;padding: 15px;}
+        .button button{display:inline-block; border:none;cursor: pointer;padding: 15px 50px;background: #1E4DFF;border-radius: 8px;color: #fff;font-size: 14px;}
+        .button button:hover{background: #4f75fd;}
+        .button button:active{background: #1742e0;}
+        .window-drag-region{display:none;}
+        html[data-titlebar-mode] {--error-titlebar-height:32px;--error-titlebar-left:78px;--error-titlebar-right:0px;}
+        html[data-titlebar-mode='windows'] {--error-titlebar-height:66px;--error-titlebar-left:0px;--error-titlebar-right:178px;}
+        html[data-titlebar-mode] body{padding-top:var(--error-titlebar-height);}
+        html[data-titlebar-mode] .window-drag-region{display:block;position:fixed;top:0;left:var(--error-titlebar-left);right:var(--error-titlebar-right);height:var(--error-titlebar-height);pointer-events:none;-webkit-app-region:drag;}
+    </style>
+</head>
+<body>
+    <div class="window-drag-region" aria-hidden="true"></div>
+    <!-- 本地兜底页不加载 Vue；只补窗口操作入口，业务仍由现有主进程 IPC 处理。 -->
+    <div class="error-window-controls" hidden>
+        <button type="button" data-window-menu aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                <path d="M13 20H27M13 26H27M13 14H27" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </button>
+        <button type="button" data-window-action="minimize" aria-label="Minimize">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                <path d="M13 20H27" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </button>
+        <button type="button" data-window-action="toggleMaximize" aria-label="Maximize">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                <path d="M17.3333 25.3333H14C13.6318 25.3333 13.3333 25.0348 13.3333 24.6666V15.3333C13.3333 14.9651 13.6318 14.6666 14 14.6666H26C26.3682 14.6666 26.6667 14.9651 26.6667 15.3333V17.3333" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M26 20H20.6667C20.2985 20 20 20.2985 20 20.6667V24.6667C20 25.0349 20.2985 25.3333 20.6667 25.3333H26C26.3682 25.3333 26.6667 25.0349 26.6667 24.6667V20.6667C26.6667 20.2985 26.3682 20 26 20Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+        </button>
+        <button type="button" data-window-action="close" aria-label="Close">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                <path d="M14 14L26 26M14 26L26 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </div>
+    <div class="error-window-control-status" role="alert" hidden></div>
+    <script src="../js/errorPageWindowControls.js"></script>
+    <div class="container">
+        <div class="wrap">
+            <div class="img"></div>
+            <div class="tips"></div>
+            <div class="box"></div>
+            <div class="select"></div>
+            <div class="button"><button></button></div>
+        </div>
+    </div>
+    <script>
+        var bridge = window.xrkClientAPI;
+        var titlebarMode = bridge && bridge.system && bridge.system.integratedTitleBarMode;
+        if (titlebarMode === 'macos' || titlebarMode === 'windows') {
+            document.documentElement.dataset.titlebarMode = titlebarMode;
+        }
+        var content = {
+            tips: {
+                cn: '页面加载失败，请检查网络是否正常。',
+                en: 'Failed to load page. Please check your internet connection.'
+            },
+            box: {
+                cn: ['若网络正常，请尝试以下方法：', '方法一：点击 [重新加载] 按钮，刷新页面。', '方法二：切换其他线路后，点击 [重新加载] 按钮，尝试其他线路可否正常访问。', '若以上方法无法解决您的问题，请联系在线客服。'],
+                en: ['If nothing\'s wrong with the internet, please try these methods:', 'Method 1: click the "Reload" button and refresh the page', 'Method 2: Switch to other lines and click the "Reload" button to check if other lines work', 'If your problem can\'t be solved using these methods, please contact online support.']
+            },
+            line: {
+                cn: '线路',
+                en: 'Line'
+            },
+            reload: {
+                cn: '重新加载',
+                en: 'Reload'
+            }
+        };
+        var lineArr = {
+            line1: 'https://app-global.adspower.net',
+            line2: 'https://app.adspower.net',
+            line3: 'https://app.adspower.com',
+            line4: 'https://app-sg.adspower.com',
+            line5: 'https://app.adspowerapp.com',
+            line6: 'https://app-sg.adspowerapp.com',
+        };
+        var loading = false;
+        var code,url = lineArr.line1;
+        var lang = ['zh-cn', 'cn', 'zh'].includes(navigator.language.toLocaleLowerCase()) ? 'cn' : 'en';
+        var { search } = window.location;
+        if (search) {
+            var arr = search.substring(1).split('&');
+            arr.map(function(val){
+                if(val.indexOf('code=') !== -1) code = val.replace('code=', '');
+                if(val.indexOf('url=') !== -1) url = decodeURIComponent(val.replace('url=', ''));
+                return val;
+            });
+        }
+        document.querySelector('.tips').innerHTML = content.tips[lang] + (code ? ` (${code})`:'');
+        document.querySelector('.box').innerHTML = '<p>' + content.box[lang].join('</p><p>') + '</p>';
+        var select = '';
+        for(var i = 0; i < Object.keys(lineArr).length; i++) {
+            var key = Object.keys(lineArr)[i];
+            var checked = false;
+            try {
+                checked = new URL(lineArr[key]).host === new URL(url).host;
+            } catch (error) {
+                //
+            }
+            select += '<label><input type="radio" '+ (checked?'checked':'') +' name="selectLine" value="'+ key +'" hidden /><i></i><span>'+content.line[lang] + (i+1) +'</span></label>';
+        }
+        document.querySelector('.select').innerHTML = select;
+        document.querySelector('.button button').innerHTML = content.reload[lang];
+        function check(key) {
+            return new Promise((resolve, reject) => {
+                var timer;
+                var img = new Image();
+                var startTime = new Date().getTime();
+                img.src = lineArr[key] + '/favicon.ico?_t=' + new Date().getTime() + Math.ceil(Math.random(10)*100);
+                img.onload = function() {
+                    clearTimeout(timer);
+                    var t = Math.ceil((new Date().getTime() - startTime)/10);
+                    resolve(t);
+                };
+                img.onerror = function() {
+                    clearTimeout(timer);
+                    resolve(0);
+                };
+                timer = setTimeout(function(){
+                    img.remove();
+                    resolve(0);
+                }, 5*1000);
+            });
+        }
+        function init(){
+            for(var i = 0; i < Object.keys(lineArr).length; i++) {
+                (function(key){
+                    Promise.all([check(key),check(key),check(key)]).then((arr) => {
+                        var span = document.createElement('span');
+                        var label = document.querySelector('[value='+key+']').parentElement;
+                        var t = Math.max(...arr);
+                        if (t === 0) {
+                            span.className = 'red ms';
+                            span.innerText = 'timeout';
+                        } else {
+                            span.className = t < 400 ? 'green ms' : 'orange ms';
+                            span.innerText = t + 'ms';
+                        }
+                        if (label.querySelector('.ms')) label.removeChild(label.querySelector('.ms'));
+                        label.append(span);
+                    });
+                })(Object.keys(lineArr)[i]);
+            }
+        }
+        init();
+        setInterval(init, 30 * 1000);
+        document.querySelector('.button button').addEventListener('click', function() {
+            if (loading) return;
+            var val = lineArr.line1;
+            var checked = document.querySelector('[type=radio]:checked');
+            if (checked && lineArr[checked.value]) val = lineArr[checked.value];
+            loading = true;
+            bridge.event.invoke('switch-line', val).finally(function(){
+                loading = false;
+            });
+        });
+    </script>
+</body>
+</html>

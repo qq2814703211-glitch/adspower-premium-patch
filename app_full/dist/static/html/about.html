@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+    <title>About AdsPower</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #ffffff;
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body.windows-about {
+            padding-top: 40px;
+        }
+
+        /* Windows 使用原生窗口按钮；标题与拖拽区避让系统按钮区域。 */
+        .windows-title-bar {
+            position: fixed;
+            top: 0;
+            left: env(titlebar-area-x, 0px);
+            width: env(titlebar-area-width, calc(100% - 138px));
+            height: 40px;
+            padding: 0 12px;
+            background: #ffffff;
+            color: #1f2542;
+            font-size: 12px;
+            line-height: 40px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            -webkit-app-region: drag;
+        }
+
+        /* 仅在 macOS 显示，不占用正文布局；关闭按钮单独排除拖拽。 */
+        .title-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            z-index: 1;
+            -webkit-app-region: drag;
+        }
+
+        .close-button {
+            position: fixed;
+            top: 7px;
+            left: 6px;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            cursor: default;
+            -webkit-app-region: no-drag;
+        }
+
+        .close-button::before {
+            content: '';
+            position: absolute;
+            inset: 6px;
+            border: 1px solid #e0443e;
+            border-radius: 50%;
+            background: #ff5f57;
+        }
+
+        .close-button svg {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 8px;
+            height: 8px;
+            color: #5f1512;
+            opacity: 0;
+        }
+
+        .close-button:hover svg,
+        .close-button:focus-visible svg {
+            opacity: 1;
+        }
+
+        .close-button:focus-visible {
+            outline: 2px solid #2456ff;
+            outline-offset: 1px;
+        }
+
+        .close-button:active::before {
+            background: #e94b44;
+        }
+
+        .about {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 14px;
+        }
+
+        .product-icon {
+            width: 84px;
+            height: 84px;
+            margin-bottom: 22px;
+            border-radius: 18px;
+            object-fit: contain;
+            box-shadow: 0 2px 8px rgb(31 37 66 / 18%);
+        }
+
+        .product-name {
+            margin: 0 0 12px;
+            color: #1f2542;
+            font-size: 24px;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .version {
+            margin: 0;
+            color: #5f6475;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="windows-title-bar" hidden></div>
+    <div class="title-bar" hidden>
+        <button class="close-button" type="button" hidden aria-label="Close">
+            <svg viewBox="0 0 8 8" aria-hidden="true">
+                <path d="M1 1L7 7M7 1L1 7" fill="none" stroke="currentColor" stroke-width="1.2" />
+            </svg>
+        </button>
+    </div>
+    <main class="about" aria-labelledby="product-name">
+        <img class="product-icon" alt="" draggable="false">
+        <h1 id="product-name" class="product-name"></h1>
+        <p class="version"></p>
+    </main>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const productName = params.get('productName') || 'AdsPower';
+        const version = params.get('version') || '--';
+        const kernelVersion = params.get('kernelVersion') || '--';
+        const lang = params.get('lang') === 'cn' ? 'cn' : 'en';
+        const icon = params.get('icon');
+
+        document.documentElement.lang = lang === 'cn' ? 'zh-CN' : 'en';
+        document.title = lang === 'cn' ? `关于 ${productName}` : `About ${productName}`;
+        document.querySelector('.product-name').textContent = productName;
+        document.querySelector('.version').textContent = `${lang === 'cn' ? '版本' : 'Version'} ${version}（${kernelVersion}）`;
+        if (icon) document.querySelector('.product-icon').src = icon;
+
+        const closeButton = document.querySelector('.close-button');
+        if (params.get('platform') === 'darwin') {
+            document.querySelector('.title-bar').hidden = false;
+            closeButton.hidden = false;
+            closeButton.setAttribute('aria-label', lang === 'cn' ? '关闭' : 'Close');
+            closeButton.addEventListener('click', () => window.close());
+        } else if (params.get('platform') === 'win32') {
+            document.body.classList.add('windows-about');
+            const windowsTitleBar = document.querySelector('.windows-title-bar');
+            windowsTitleBar.textContent = document.title;
+            windowsTitleBar.hidden = false;
+        }
+    </script>
+</body>
+</html>
