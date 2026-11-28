@@ -18,7 +18,7 @@ const nodeTls = require('tls');
 const { execSync } = require('child_process');
 const { app, BrowserWindow, session, net } = require('electron');
 
-const LOG = '/tmp/adspower-premium.log';
+const LOG = process.env.ADS_LOG || path.join(require('os').homedir(), 'Library', 'Logs', 'adspower-premium', 'premium.log');
 
 // 日志落盘前统一脱敏：POSTDATA 里代理是 "proxy=host:port:user:pass" 形式，URL 里也可能带
 // user:pass@；这里只留 3 字符前缀。所有日志都走 log()，所以这一个卡点就够。
@@ -78,8 +78,12 @@ function redactSecrets(s) {
   return t;
 }
 
+let __logDirReady = false;
 function log(...args) {
-  try { fs.appendFileSync(LOG, new Date().toISOString() + ' ' + redactSecrets(args.map(String).join(' ')) + '\n'); } catch (_) {}
+  try {
+    if (!__logDirReady) { fs.mkdirSync(path.dirname(LOG), { recursive: true }); __logDirReady = true; }
+    fs.appendFileSync(LOG, new Date().toISOString() + ' ' + redactSecrets(args.map(String).join(' ')) + '\n');
+  } catch (_) {}
 }
 
 const API = 'https://api-global.adspower.net';
@@ -2183,25 +2187,20 @@ try {
     log('QUIT-CALLED', (new Error().stack || '').split('\n').slice(1, 4).join(' | ').slice(0, 300));
     return _origQuit();
   };
-  // 官方壳会走 app.exit / process.exit 硬退，绕过 before-quit；有窗口时一律吞掉
+  // 只记日志，一律放行：exit/relaunch 同样是用户主动退出/重启的正常路径
   const _origExit = app.exit.bind(app);
   app.exit = function (code) {
-    let alive = 0;
-    try { alive = __BW.getAllWindows().filter((w) => !w.isDestroyed()).length; } catch (x) {}
-    if (alive > 0) { log('EXIT-BLOCKED', 'code=' + code, (new Error().stack || '').split('\n').slice(1, 4).join(' | ').slice(0, 220)); return; }
     log('EXIT-CALLED', 'code=' + code);
     return _origExit(code);
   };
   const _origRel = app.relaunch.bind(app);
   app.relaunch = function (opts) {
-    log('RELAUNCH-BLOCKED');
-    try { __BW.getAllWindows().filter((w) => !w.isDestroyed()).forEach((w) => w.show()); } catch (x) {}
+    log('RELAUNCH-CALLED');
+    return _origRel(opts);
   };
   const _origPExit = process.exit.bind(process);
   process.exit = function (code) {
-    let alive = 0;
-    try { alive = __BW.getAllWindows().filter((w) => !w.isDestroyed()).length; } catch (x) {}
-    if (alive > 0) { log('PEXIT-BLOCKED', 'code=' + code, (new Error().stack || '').split('\n').slice(1, 5).join(' | ').slice(0, 260)); return; }
+    log('PEXIT-CALLED', 'code=' + code);
     return _origPExit(code);
   };
 } catch (e) {}
@@ -2211,15 +2210,13 @@ process.on('exit', (code) => { try { log('PROC-EXIT', 'code=' + code, (new Error
 process.on('uncaughtException', (e) => { try { log('UNCAUGHT', (e && e.message || '') + ' :: ' + ((e && e.stack) || '').split('\n').slice(0, 3).join(' | ')); } catch (x) {} });
 process.on('unhandledRejection', (e) => { try { log('UNHANDLED-REJ', String(e && e.message || e).slice(0, 200)); } catch (x) {} });
 try {
-  app.on('before-quit', (e) => {
+  app.on('before-quit', () => {
     let alive = 0;
     try { alive = __BW.getAllWindows().filter((w) => !w.isDestroyed()).length; } catch (x) {}
+    // 只记录日志，不调用 preventDefault：该事件同样由用户主动退出触发
+    // （Dock 右键 → NSApplication terminate → before-quit，此时窗口仍在），
+    // 取消它等于取消用户的所有退出方式。
     log('BEFORE-QUIT', 'windows=' + alive);
-    if (alive > 0) {
-      // 官方壳会在 node 服务重启/更新检查后自行退出；有窗口时一律拦下
-      e.preventDefault();
-      log('QUIT-BLOCKED');
-    }
   });
   app.on('will-quit', () => log('WILL-QUIT'));
   app.on('quit', (e, code) => log('APP-QUIT', 'code=' + code));
@@ -2272,5 +2269,43 @@ if (process.env.ADS_DOWNLOAD_HOOK === '0') { log('download hook disabled'); } el
   } catch (e) { log('dl enumerate fail', e && e.message); }
 } catch (e) { log('download hook fail', e && e.message); }
 
+
+// ---------------------------------------------------------------- 更新请求阻断
+// 外壳进程每小时请求 client/sys-client-version/get-latest-version；拿到新版本会
+// 下载官方安装包并在后台替换本地构建，导致本地配置丢失。在这一层让它永远失败，
+// 从而不需要在 before-quit 里阻塞用户退出。
+try {
+  const __https = require('https');
+  const __BLK = /client\/sys-client-version\/get-latest-version/;
+  const __hit = (s) => typeof s === 'string' && __BLK.test(s);
+  const __optHit = (o) => o && typeof o === 'object' && __BLK.test(String(o.path || '') + String(o.href || ''));
+  const __neutOpts = (o) => Object.assign({}, o, { hostname: '127.0.0.1', host: '127.0.0.1', port: 1 });
+  const __fromUrl = (s, extra) => {
+    const u = new URL(s);
+    return Object.assign({}, extra || {}, {
+      hostname: '127.0.0.1', host: '127.0.0.1', port: 1,
+      path: u.pathname + u.search,
+      method: (extra && extra.method) || 'GET',
+    });
+  };
+  for (const fn of ['request', 'get']) {
+    const orig = __https[fn];
+    __https[fn] = function (a, b, c) {
+      try {
+        if (__hit(a)) {
+          log('BLOCK-UPDATE', String(a).slice(0, 200));
+          if (typeof b === 'function') return orig.call(__https, __fromUrl(a), b);
+          return orig.call(__https, __fromUrl(a, b), c);
+        }
+        if (__optHit(a)) {
+          log('BLOCK-UPDATE', String(a.path || a.href || '').slice(0, 200));
+          return orig.call(__https, __neutOpts(a), b, c);
+        }
+      } catch (e) { log('BLOCK-UPDATE err', e && e.message); }
+      return orig.apply(__https, arguments);
+    };
+  }
+  log('BLOCK-UPDATE armed');
+} catch (e) { log('BLOCK-UPDATE skip', e && e.message); }
 
 require('./main.js');

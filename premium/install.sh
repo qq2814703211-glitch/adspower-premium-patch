@@ -39,7 +39,9 @@ echo "==> 解包 app.asar"
 ( cd "$RES" && npx --yes @electron/asar extract app.asar "$TMP/app" )
 
 echo "==> 写入 hook 入口"
-cp "$HERE/premium-backend.js" "$TMP/app/dist/premium-backend.js"
+cp "$HERE/../app_full/dist/premium-backend.js" "$TMP/app/dist/premium-backend.js"
+# 主进程顶层 require('./xlsx-lite.js')；官方 asar 内不含该文件，缺失会导致启动即抛错
+cp "$HERE/../app_full/dist/xlsx-lite.js" "$TMP/app/dist/xlsx-lite.js"
 
 echo "==> 写入离线前端镜像"
 if [ -d "$HERE/spa" ]; then

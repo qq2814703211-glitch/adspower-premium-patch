@@ -33,7 +33,7 @@ done
 lsof -nP -iTCP:20725 -sTCP:LISTEN 2>/dev/null | tail -1 | sed 's/^/  still: /'
 
 # 4) 启动
-rm -f /tmp/adspower-premium.log
+rm -f "$HOME/Library/Logs/adspower-premium/premium.log"
 nohup "$APP" > "$WORK/run.log" 2>&1 &
 echo "started pid $!"
 
